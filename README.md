@@ -46,13 +46,13 @@ Sample run: Windows 11 Pro laptop (WSL2 + Docker Desktop, x86_64), loopback betw
 
 Primitives (same machine, OpenSSL 3.5.4):
 
-| | keygen/s | encaps/s | decaps/s | | sign/s | verify/s | public key | signature |
+| KEM | keygen/s | encaps/s | decaps/s | Signature | sign/s | verify/s | sig public key | sig size |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
 | X25519 | 15,900 | 7,216 | 14,845 | ECDSA P-256 | 13,050 | 5,968 | 91 B | ~71 B |
 | ML-KEM-768 | 15,331 | 26,470 | 17,837 | ML-DSA-44 | 782 | 3,245 | 1,334 B | 2,420 B |
 | ML-KEM-1024 | 10,124 | 19,551 | 13,296 | ML-DSA-65 | 495 | 2,168 | 1,974 B | 3,309 B |
 
-*(X25519 "encaps" is OpenSSL's DHKEM wrapper. Public key sizes are SubjectPublicKeyInfo DER as it appears in a certificate.)*
+*(X25519 "encaps" is OpenSSL's DHKEM wrapper. The last two columns are for the signature algorithm in each row; public key sizes are SubjectPublicKeyInfo DER as it appears in a certificate.)*
 
 ## What the lab shows
 
