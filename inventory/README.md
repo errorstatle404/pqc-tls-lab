@@ -7,7 +7,7 @@
 
 The output is a findings report, a **CycloneDX 1.6 CBOM** (Cryptography Bill of Materials, validated against the official schema), and CSV/JSON findings for a spreadsheet or ticketing system. Against the lab, the tool is scored on known answers, so its accuracy is measured rather than assumed.
 
-This responds to what US federal guidance asks organizations to produce: an inventory of quantum-vulnerable cryptography that prioritizes long-lived data and key exchange first (OMB M-23-02, NIST IR 8547, CISA's *Strategy for Migrating to Automated PQC Discovery and Inventory Tools*).
+This responds to what US federal guidance asks organizations to produce: an inventory of quantum-vulnerable cryptography that prioritizes long-lived data and key exchange first (Executive Order 14412 of June 2026, which sets December 31, 2030 for post-quantum key establishment on federal high-value systems; NIST IR 8547, final October 2026; CISA's *Strategy for Migrating to Automated PQC Discovery and Inventory Tools*).
 
 ## Quick start
 
@@ -64,7 +64,7 @@ The profiles combine into one posture per endpoint:
 | medium | `PQC-KEX-NO-FALLBACK` | PQ-only endpoint refuses classical clients |
 | medium | `AWS-CF-WEAK-MIN-TLS`, `AWS-APIGW-TLS10`, `CERT-EXPIRING`, `AWS-ACM-EXPIRING` | Weak minimums, expiring certificates |
 | low | `TLS-12-ACCEPTED` | TLS 1.2 still accepted: any client that falls back gets classical key exchange |
-| low | `AWS-KMS-CLASSICAL-ASYMMETRIC` | Customer-managed RSA/ECC KMS keys (KMS now offers ML-DSA for signing) |
+| low | `AWS-KMS-CLASSICAL-ASYMMETRIC` | Customer-managed RSA/ECC KMS keys (KMS now offers ML-DSA keys for signing and ML-KEM keys for key establishment; both are classified as quantum-resistant) |
 | info | `PQC-AUTH-CLASSICAL`, `AWS-ACM-CLASSICAL` | Classical certificate keys: expected today, but migration items |
 
 Severity reflects migration priority. Key exchange comes first because recorded traffic can be decrypted later. Authentication comes later because a forged signature only matters once a quantum computer exists.
@@ -128,7 +128,7 @@ The AWS collector needs only read access. The AWS managed policy **SecurityAudit
 
 ## Tests
 
-`make inventory-test` runs 17 offline tests.
+`make inventory-test` runs 18 offline tests.
 - **Network half:** real `probe.sh` output, captured against the lab's nginx configuration (OpenSSL 3.5.4, nginx 1.28.0), plus a TLS 1.0–1.2 RSA endpoint and a closed port.
 - **AWS half:** simulated with [moto](https://github.com/getmoto/moto): a VPC, security groups, a private DNS zone, an imported ACM certificate, an ALB with both policies, and KMS keys.
 - **CBOM:** validated against the CycloneDX 1.6 schema.

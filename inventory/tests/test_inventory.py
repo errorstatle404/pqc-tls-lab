@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from cryptoinv import aws_collect, cbom, findings, probes, score
+from cryptoinv import algorithms, aws_collect, cbom, findings, probes, score
 from cryptoinv.__main__ import main
 
 HERE = Path(__file__).parent
@@ -189,6 +189,17 @@ def test_ml_dsa_kms_key_is_resistant():
          "KeyManager": "CUSTOMER", "KeyState": "Enabled"}]}
     f = [x for x in findings.aws_findings(data, now=NOW) if x.id == "AWS-KMS-CLASSICAL-ASYMMETRIC"]
     assert len(f) == 1 and "alias/old" in f[0].evidence and "ML_DSA" not in f[0].evidence.split("offers")[0]
+    bom = cbom.build([], data, {})
+    assert cbom.validate(json.dumps(bom)) is None
+
+
+def test_ml_kem_kms_key_is_resistant():
+    data = {"kms_keys": [
+        {"KeyId": "3", "Arn": "a3", "Aliases": ["alias/kem"], "KeySpec": "ML_KEM_768",
+         "KeyUsage": "ENCAPSULATE_DECAPSULATE", "KeyManager": "CUSTOMER", "KeyState": "Enabled"}]}
+    a = algorithms.kms_key_spec("ML_KEM_768")
+    assert (a.ref, a.primitive, a.quantum, a.nist_level) == ("ML-KEM-768", "kem", "resistant", 3)
+    assert not [x for x in findings.aws_findings(data, now=NOW) if x.id == "AWS-KMS-CLASSICAL-ASYMMETRIC"]
     bom = cbom.build([], data, {})
     assert cbom.validate(json.dumps(bom)) is None
 

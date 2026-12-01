@@ -135,6 +135,11 @@ def kms_key_spec(spec: str) -> Algo:
     if s.startswith("ML_DSA_"):
         n = s.split("_")[-1]
         return Algo(f"ML-DSA-{n}", "signature", "resistant", {"44": 2, "65": 3, "87": 5}.get(n, 0))
+    if s.startswith("ML_KEM_"):  # KMS ML-KEM keys (Encapsulate/Decapsulate), added Oct 2026
+        n = s.split("_")[-1]
+        return Algo(f"ML-KEM-{n}", "kem", "resistant", {"512": 1, "768": 3, "1024": 5}.get(n, 0),
+                    oid={"512": "2.16.840.1.101.3.4.4.1", "768": "2.16.840.1.101.3.4.4.2",
+                         "1024": "2.16.840.1.101.3.4.4.3"}.get(n))
     return Algo(s or "unknown", "other", "unknown", 0)
 
 

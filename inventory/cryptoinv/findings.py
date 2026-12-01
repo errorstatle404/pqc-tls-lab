@@ -219,7 +219,8 @@ def aws_findings(aws: dict, eps_by_label: dict[str, Endpoint] | None = None,
             "AWS-KMS-CLASSICAL-ASYMMETRIC", "low",
             f"{len(asym)} customer-managed asymmetric KMS key(s) are quantum-vulnerable", "KMS (account-wide)",
             "; ".join(f"{(k['Aliases'] or [k['KeyId']])[0]}: {k['KeySpec']} ({k['KeyUsage']})" for k in asym),
-            "For signing, AWS KMS offers ML-DSA keys (ML_DSA_44/65/87). Identify what verifies these signatures "
+            "For signing, AWS KMS offers ML-DSA keys (ML_DSA_44/65/87); for key establishment, ML-KEM keys "
+            "(ML_KEM_512/768/1024). Identify what verifies these signatures or uses these keys "
             "and plan the switch. Symmetric (AES-256) keys need no change.",
             "aws-config", [k["Arn"] for k in asym]))
     return out
