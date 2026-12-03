@@ -69,11 +69,13 @@ The profiles combine into one posture per endpoint:
 
 Severity reflects migration priority. Key exchange comes first because recorded traffic can be decrypted later. Authentication comes later because a forged signature only matters once a quantum computer exists.
 
-## What public AWS endpoints negotiate today (Oct 2026)
+## What public AWS endpoints negotiate today (Dec 2026)
 
-Results of `make inventory-public` on 2026-10-14 (OpenSSL 3.5.4, from the Docker lab). Ten AWS service endpoints were probed in us-east-1 (IAM is global), plus CloudFront and two non-AWS reference sites.
+Results of `make inventory-public` on 2026-12-03 (OpenSSL 3.5.4, from the Docker lab). Ten AWS service endpoints were probed in us-east-1 (IAM is global), plus CloudFront and two non-AWS reference sites.
 
-**12 of 13 endpoints negotiated hybrid X25519MLKEM768 and enforced it.** A client that supports hybrid but leads with a classical X25519 share is sent a HelloRetryRequest and still ends up on hybrid. **Lambda** was the exception. It offered classical X25519 only, and a hand recheck on 2026-10-19 showed the same in us-east-1 and us-east-2. When a client offers only the hybrid group, Lambda does not refuse it. It falls back to TLS 1.2 with `TLS_RSA_WITH_AES_128_GCM_SHA256`: static RSA key exchange, with no forward secrecy.
+**12 of 13 endpoints negotiated hybrid X25519MLKEM768 and enforced it.** A client that supports hybrid but leads with a classical X25519 share is sent a HelloRetryRequest and still ends up on hybrid. **Lambda** is still the exception. It offers classical X25519 only, and in the TLS 1.3 probes it refused clients that offer only hybrid or only ML-KEM groups. A hand recheck on 2026-10-19 found the same in us-east-1 and us-east-2, and showed that a client offering only the hybrid group can end up on TLS 1.2 with `TLS_RSA_WITH_AES_128_GCM_SHA256`: static RSA key exchange, with no forward secrecy.
+
+*Previous run, 2026-10-14:* the same 12 of 13 endpoints on hybrid, with Lambda classical. The only difference is in the `aws.amazon.com` row: that run recorded no certificate chain and showed TLS 1.2 as not accepted, a known probe gap. The December run captured both, so this is a measurement fix, not evidence that AWS changed anything.
 
 | Endpoint | Default client got | PQ key exchange | TLS 1.0/1.1 |
 |---|---|---|---|
@@ -91,12 +93,11 @@ Results of `make inventory-public` on 2026-10-14 (OpenSSL 3.5.4, from the Docker
 | `www.cloudflare.com` (reference) | X25519MLKEM768 | hybrid, enforced | no |
 | `www.google.com` (reference) | X25519MLKEM768 | hybrid, enforced | TLS 1.0, TLS 1.1 |
 
-Every endpoint except `aws.amazon.com` also accepts TLS 1.2, which always uses classical key exchange. All certificates seen use classical keys (RSA-2048 on AWS, EC P-256 on the reference sites).
+Every endpoint also accepts TLS 1.2, which always uses classical key exchange. All certificates seen use classical keys (RSA-2048 on AWS, EC P-256 on the reference sites).
 
 Caveats:
 
 - This is a point-in-time snapshot from one vantage point with one TLS library. It covers the listed endpoints only and says nothing about AWS as a whole, other regions or other services.
-- The certificate capture for `aws.amazon.com` is incomplete: no chain was recorded, and TLS 1.2 shows as not accepted. This is a known gap in the probe, so treat that row's TLS 1.2 and certificate data as unknown.
 
 To reproduce: `make inventory-public` (report in `results/inventory-report/public/report.md`).
 
