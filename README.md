@@ -70,6 +70,12 @@ Now the server sends a **HelloRetryRequest** to get the hybrid share (scenario 4
 
 **4. Interop is the migration constraint.** A pure-PQ server rejects today's default clients (scenario 7), and a PQ-only client can't reach a classical server (scenario 8). Hybrid groups with classical fallback are the only configuration here that is both quantum-resistant and backward compatible.
 
+## Why this matters now (December 2026)
+
+- **Deadlines are now hard dates.** Executive Order 14412 (June 2026) requires post-quantum key establishment on US federal high-value and high-impact systems by December 31, 2030, and post-quantum signatures by December 31, 2031, with contractor rules to follow. NIST IR 8547, finalized October 2026, deprecates *all* RSA and elliptic-curve public-key algorithms after 2030 and disallows them after 2035, whatever the key size. NSA's CNSA 2.0 requires new national security system acquisitions to support ML-KEM-1024 and ML-DSA-87 from January 1, 2027.
+- **The hardware estimates keep falling.** Published estimates for breaking RSA-2048 went from about 20 million noisy physical qubits (Gidney and Ekerå, 2019) to under 1 million (Gidney, 2025) to under 100,000 with QLDPC codes (Iceberg Quantum, February 2026, simulation only). A March 2026 Google Quantum AI paper estimates 256-bit elliptic-curve keys, the kind used by X25519 and P-256 here, at under 500,000 physical qubits. These are resource estimates, not machines. Long-lived data recorded today is still the exposure.
+- **Why hybrid, revisited.** On November 30, 2026, Anthropic published a quantum algorithm that in theory attacks the structured (module) lattice problems behind ML-KEM and ML-DSA. It is asymptotic and far from practical at the standardized parameter sets, and the [Cryptography Incident Review Group](https://cirg.org/statements/1/) concluded it "falls far short of compromising the current NIST standards." Their advice matches this lab's design: keep migrating, prefer the highest security level a deployment can afford (the `:8445` endpoint uses ML-KEM-1024), use hybrids so that a weakness on either side alone does not expose the session, and keep an inventory so algorithms can be swapped.
+
 ## How it's measured
 
 - **`client/hsbench.c`**: a small C client over libssl 3.5. It runs N full handshakes (session cache and tickets disabled on both sides) and uses OpenSSL's message callback to record each handshake message size, total TLS record bytes in each direction, HelloRetryRequest occurrence, the negotiated group (`SSL_get0_group_name`) and the server's signature scheme from CertificateVerify. Latency runs from `SSL_connect` start to completion and excludes TCP connect.
@@ -81,12 +87,18 @@ Now the server sends a **HelloRetryRequest** to get the hybrid share (scenario 4
 - Loopback timings mostly measure CPU. Use `bench-wan`, or deploy the server remotely, to see network effects.
 - The certificates are self-signed lab PKI. No public CA issues ML-DSA certificates, and browsers don't accept them yet.
 - OpenSSL's ML-KEM and ML-DSA are portable implementations. Optimized libraries (such as AWS-LC and BoringSSL) will show different primitive speeds.
-- `X25519MLKEM768` (codepoint `0x11EC`) is specified in the IETF draft *draft-ietf-tls-ecdhe-mlkem*. Pure ML-KEM and ML-DSA in TLS are also still drafts. Check the IETF datatracker for current status before citing.
+- `X25519MLKEM768` (codepoint `0x11EC`) is specified in the IETF draft *draft-ietf-tls-ecdhe-mlkem* (revision -05, May 2026; not yet an RFC). Pure ML-KEM and ML-DSA in TLS are also still drafts. Check the IETF datatracker for current status before citing.
+- The lab pins OpenSSL 3.5, the current LTS. OpenSSL 4.0 (April 2026) adds Encrypted Client Hello and more hybrid groups but doesn't change the results above.
+- Chrome has said it won't add ML-DSA X.509 certificates to its public root store. Its plan for post-quantum web authentication is Merkle Tree Certificates, with a separate quantum-resistant root store planned for Q3 2027. That is part of why the ML-DSA chain here is a private lab PKI.
 
 ## References
 
 - NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), August 2024
-- NIST IR 8547, *Transition to Post-Quantum Cryptography Standards*
+- NIST IR 8547, *Transition to Post-Quantum Cryptography Standards*, final, October 2026
+- Executive Order 14412, *Securing the Nation Against Advanced Cryptographic Attacks*, June 2026
+- NSA, *Commercial National Security Algorithm Suite 2.0* (CNSA 2.0) and FAQ
+- Cryptography Incident Review Group, [Statement 1](https://cirg.org/statements/1/) on module-lattice results, November 30, 2026
+- AWS, [post-quantum readiness by service](https://aws.amazon.com/security/post-quantum-cryptography/aws-pq-readiness-confidentiality/)
 - IETF [draft-ietf-tls-ecdhe-mlkem](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/): hybrid ECDHE-MLKEM key agreement for TLS 1.3
 - OpenSSL 3.5 release notes: ML-KEM, ML-DSA and SLH-DSA in the default provider
 
